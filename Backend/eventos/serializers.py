@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Evento, Atividade
+from .models import Evento, Atividade, Participante, Inscricao
 
 class EventoSerializer(serializers.ModelSerializer): #A classe ModelSerializer permite gerar automaticamente os campos do serializer a partir de um modelo Django.
     class Meta: #A classe interna Meta fornece informações de configuração ao framework. Nesse caso, informa qual modelo será utilizado.
@@ -47,7 +47,9 @@ class EventoSerializer(serializers.ModelSerializer): #A classe ModelSerializer p
             })
         return dados
 
-class AtividadeSerializer(serializers.ModelSerializer):
+class AtividadeSerializer(serializers.ModelSerializer): 
+
+
     evento_nome = serializers.CharField(source='evento.nome', read_only=True)
     class Meta:
         model = Atividade
@@ -73,7 +75,10 @@ class AtividadeSerializer(serializers.ModelSerializer):
             'criado_em',
             'atualizado_em',
         ]
+    vagas_ocupadas = serializers.integerField(read_only=True)
+    vagas_disponiveis = serializers.integerField(read_only=True)
 
+    
     def validate_horario(self, dados):
         horario_inicio_evento = getattr(self.instance.evento, 'horario_inicio', None) if self.instance else None
         horario_fim_evento = getattr(self.instance.evento, 'horario_fim', None) if self.instance else None
@@ -135,9 +140,77 @@ class AtividadeSerializer(serializers.ModelSerializer):
                 'nome': 'O nome da atividade deve ter pelo menos 5 caracteres.'
             })
         return dados
+    
     def validate_vagas(self, dados):
         if dados < 0:
             raise serializers.ValidationError({
                 'vagas': 'O número de vagas não pode ser negativo.'
             })
         return dados
+
+    @property#É um decorator do Python que permite acessar um método como se fosse um atributo.
+    def vagas_ocupadas(self):
+        if self.instance:
+            return self.instance.inscricoes.filter(status='CONFIRMADA').count()
+        return 0 
+    
+    @property
+    def vagas_disponiveis(self):
+        return self.vagas - self.vagas_ocupadas
+
+class participanteSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Participante
+        fields = [
+            'id',
+            'nome',
+            'email',
+            'matricula',
+            'cpf',
+            'instituição',
+            'ativo',
+            'criado_em',
+            'atualizado_em'
+        ]
+        read_only_fields = [
+            'id',
+            'criado_em',
+            'atualizado_em'
+        ]
+
+class InscricaoSerializer(
+    serializers.ModelSerializer
+):
+
+    participante_nome = serializers.CharField(
+        source='participante.nome',
+        read_only=True
+    )
+
+    atividade_nome = serializers.CharField(
+        source='atividade.nome',
+        read_only=True
+    )
+
+    class Meta:
+
+        model = Inscricao
+
+        fields = [
+            'id',
+            'participante',
+            'participante_nome',
+            'atividade',
+            'atividade_nome',
+            'status',
+            'criado_em',
+            'atualizado_em'
+        ]
+
+        read_only_fields = [
+            'status',
+            'criado_em',
+            'atualizado_em'
+        ]
+
+        validators = []
