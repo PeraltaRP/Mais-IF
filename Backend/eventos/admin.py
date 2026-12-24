@@ -1,9 +1,9 @@
 from django.contrib import admin
-from .models import Evento, Atividade
+from .models import Evento, Atividades
 
 
-class AtividadeInline(admin.TabularInline):
-    model = Atividade
+class AtividadesInline(admin.TabularInline):
+    model = Atividades
     extra = 0
     fields = ['nome','tipo','local','vagas','data_inicio','data_fim','ativo']
 
@@ -25,12 +25,12 @@ class EventoAdmin(admin.ModelAdmin):
     list_editable = ('ativo',)
     readonly_fields = ('criado_em', 'atualizado_em')
     ordering = ('-criado_em',)
-    inlines = [AtividadeInline]
+    inlines = [AtividadesInline]
 
 
 
-@admin.register(Atividade)
-class AtividadeAdmin(admin.ModelAdmin):
+@admin.register(Atividades)
+class AtividadesAdmin(admin.ModelAdmin):
     
     list_display = [
         'id',
@@ -43,7 +43,7 @@ class AtividadeAdmin(admin.ModelAdmin):
         'horario_fim',
         'ativo',
     ]
-    search_fields = ['nome', 'evento__nome'] #Isso permitirá pesquisar atividades tanto pelo próprio nome quanto pelo nome do evento ao qual pertencem.
+    search_fields = ['nome', 'evento__nome'] #Isso permitirá pesquisar Atividadess tanto pelo próprio nome quanto pelo nome do evento ao qual pertencem.
     list_filter = ['tipo', 'ativo', 'data_inicio']
     readonly_fields = ['criado_em', 'atualizado_em']
     list_select_related = ['evento']

@@ -1,0 +1,1 @@
+from .inscricao import realizar_inscricao, InscricaoError

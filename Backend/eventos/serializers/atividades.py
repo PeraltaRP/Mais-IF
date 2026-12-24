@@ -1,58 +1,13 @@
+
 from rest_framework import serializers
-from .models import Evento, Atividade, Participante, Inscricao
+from ..models import Atividades
 
-class EventoSerializer(serializers.ModelSerializer): #A classe ModelSerializer permite gerar automaticamente os campos do serializer a partir de um modelo Django.
-    class Meta: #A classe interna Meta fornece informações de configuração ao framework. Nesse caso, informa qual modelo será utilizado.
-        model = Evento
-        fields = [
-            'id',
-            'nome',
-            'descricao',
-            'local',
-            'vagas',
-            'data_inicio',
-            'data_fim',
-            'horario_inicio',
-            'horario_fim',
-            'ativo',
-            'criado_em',
-            'atualizado_em',
-        ]
-
-        read_only_fields = [ # podem ser consultados pela API, mas não podem ser alterados. Isso é útil para campos que são gerenciados automaticamente pelo Django, como campos de data de criação e atualização.
-            'id',
-            'criado_em',
-            'atualizado_em',
-        ]
-
-    def validate(self, dados):
-        data_inicio = dados.get(
-            'data_inicio',getattr(self.instance, 'data_inicio', None)
-        )
-        data_fim = dados.get(
-            'data_fim', getattr(self.instance, 'data_fim', None)
-        )
-        if data_inicio and data_fim:
-            if data_fim < data_inicio:
-                raise serializers.ValidationError({
-                    'data_fim':'A data final não pode ser anterior à inicial.'
-                })
-        return dados
-
-   
-    def validate_nome(self, dados):
-        if len(dados) < 5 and dados.strip() != '':
-            raise serializers.ValidationError({
-                'nome': 'O nome do evento deve ter pelo menos 5 caracteres.'
-            })
-        return dados
-
-class AtividadeSerializer(serializers.ModelSerializer): 
+class AtividadesSerializer(serializers.ModelSerializer): 
 
 
     evento_nome = serializers.CharField(source='evento.nome', read_only=True)
     class Meta:
-        model = Atividade
+        model = Atividades
         fields = [
             'id',
             'evento_nome',
@@ -75,8 +30,8 @@ class AtividadeSerializer(serializers.ModelSerializer):
             'criado_em',
             'atualizado_em',
         ]
-    vagas_ocupadas = serializers.integerField(read_only=True)
-    vagas_disponiveis = serializers.integerField(read_only=True)
+    vagas_ocupadas = serializers.IntegerField(read_only=True)
+    vagas_disponiveis = serializers.IntegerField(read_only=True)
 
     
     def validate_horario(self, dados):
@@ -101,7 +56,7 @@ class AtividadeSerializer(serializers.ModelSerializer):
                 })
             if horario_inicio and horario_inicio_evento and horario_inicio < horario_fim_evento:
                 raise serializers.ValidationError({
-                    'horario_inicio': 'O horário inicial da atividade não pode ser anterior ao horário de início do evento.'
+                    'horario_inicio': 'O horário inicial da Atividades não pode ser anterior ao horário de início do evento.'
                 })
         return dados
     def validate_inicio_evento(self, dados):
@@ -126,18 +81,18 @@ class AtividadeSerializer(serializers.ModelSerializer):
                 })
             if data_inicio and data_inicio_evento and data_inicio < data_inicio_evento:
                 raise serializers.ValidationError({
-                    'data_inicio': 'A data inicial da atividade não pode ser anterior à do evento.'
+                    'data_inicio': 'A data inicial da Atividades não pode ser anterior à do evento.'
                 })
             if data_fim and data_fim_evento and data_fim > data_fim_evento:
                 raise serializers.ValidationError({
-                    'data_fim': 'A data final da atividade não pode ser posterior à do evento.'
+                    'data_fim': 'A data final da Atividades não pode ser posterior à do evento.'
                 })
         return dados
 
     def validate_nome(self, dados):
         if len(dados) < 5 and dados.strip() != '':
             raise serializers.ValidationError({
-                'nome': 'O nome da atividade deve ter pelo menos 5 caracteres.'
+                'nome': 'O nome da Atividades deve ter pelo menos 5 caracteres.'
             })
         return dados
     
@@ -157,60 +112,3 @@ class AtividadeSerializer(serializers.ModelSerializer):
     @property
     def vagas_disponiveis(self):
         return self.vagas - self.vagas_ocupadas
-
-class participanteSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Participante
-        fields = [
-            'id',
-            'nome',
-            'email',
-            'matricula',
-            'cpf',
-            'instituição',
-            'ativo',
-            'criado_em',
-            'atualizado_em'
-        ]
-        read_only_fields = [
-            'id',
-            'criado_em',
-            'atualizado_em'
-        ]
-
-class InscricaoSerializer(
-    serializers.ModelSerializer
-):
-
-    participante_nome = serializers.CharField(
-        source='participante.nome',
-        read_only=True
-    )
-
-    atividade_nome = serializers.CharField(
-        source='atividade.nome',
-        read_only=True
-    )
-
-    class Meta:
-
-        model = Inscricao
-
-        fields = [
-            'id',
-            'participante',
-            'participante_nome',
-            'atividade',
-            'atividade_nome',
-            'status',
-            'criado_em',
-            'atualizado_em'
-        ]
-
-        read_only_fields = [
-            'status',
-            'criado_em',
-            'atualizado_em'
-        ]
-
-        validators = []
